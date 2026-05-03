@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="英語學習助手 — AI驅動的英語學習平台，提供聊天問答、學習記錄與個人化測驗">
+  <title>英語學習助手</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- PDF.js for parsing notes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+
+  <!-- Settings Overlay -->
+  <div id="settings-overlay"></div>
+
+  <!-- Settings Panel -->
+  <aside id="settings-panel">
+    <div class="settings-header">
+      <h3>⚙️ 設定</h3>
+      <button id="close-settings-btn" aria-label="關閉設定">✕</button>
+    </div>
+    <div class="settings-body">
+      <div class="settings-group">
+        <label for="api-key-input">OpenRouter API 金鑰</label>
+        <p class="settings-hint">金鑰僅儲存在您的瀏覽器中，不會上傳至任何伺服器。</p>
+        <div class="api-key-wrapper">
+          <input type="password" id="api-key-input" placeholder="sk-or-..." autocomplete="off">
+          <button id="toggle-key-btn" type="button" aria-label="顯示/隱藏金鑰">👁️</button>
+        </div>
+        <a href="https://openrouter.ai/keys" target="_blank" rel="noopener" class="settings-link">
+          🔗 取得 OpenRouter API 金鑰
+        </a>
+      </div>
+      <div class="settings-divider"></div>
+      <div class="settings-group">
+        <label>危險操作</label>
+        <button id="clear-all-data-btn" class="danger-btn full-width">🗑️ 清除所有學習資料</button>
+      </div>
+      <button id="save-settings-btn" class="primary-btn full-width">💾 儲存設定</button>
+    </div>
+  </aside>
+
+  <!-- Main App -->
+  <div id="app">
+
+    <!-- Header -->
+    <header id="app-header">
+      <div class="header-brand">
+        <div class="brand-icon">📖</div>
+        <div class="brand-name">英語學習助手</div>
+      </div>
+      <nav id="tab-nav">
+        <button class="tab-btn active" data-tab="chat" id="tab-btn-chat">
+          <span class="tab-icon">💬</span>
+          <span class="tab-label">聊天</span>
+        </button>
+        <button class="tab-btn" data-tab="log" id="tab-btn-log">
+          <span class="tab-icon">📚</span>
+          <span class="tab-label">學習記錄</span>
+          <span class="badge hidden" id="log-badge">0</span>
+        </button>
+        <button class="tab-btn" data-tab="quiz" id="tab-btn-quiz">
+          <span class="tab-icon">🧪</span>
+          <span class="tab-label">測驗</span>
+        </button>
+      </nav>
+      <button id="settings-btn" aria-label="開啟設定">⚙️</button>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content">
+
+      <!-- ===== CHAT TAB ===== -->
+      <section id="tab-chat" class="tab-panel active">
+        <div id="chat-messages">
+          <!-- Welcome message -->
+          <div class="message ai-message welcome-message">
+            <div class="message-avatar">🤖</div>
+            <div class="message-bubble">
+              <p>👋 你好！我是你的 AI 英語老師。</p>
+              <p>你可以用<strong>中文或英文</strong>問我任何英語相關問題，例如：</p>
+              <ul>
+                <li>📝 文法規則（Grammar）</li>
+                <li>📖 單字用法（Vocabulary）</li>
+                <li>🗣️ 口語表達（Speaking）</li>
+                <li>✍️ 寫作技巧（Writing）</li>
+              </ul>
+              <p>我會記錄你的學習主題與錯誤，並在<strong>測驗</strong>頁面幫你複習！</p>
+              <div class="setup-warning hidden" id="setup-warning">
+                ⚠️ 請先在 <strong>⚙️ 設定</strong> 中輸入你的 OpenRouter API 金鑰才能開始對話。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="chat-input-wrapper">
+          <div id="chat-input-container">
+            <textarea id="chat-input" placeholder="用中文或英文問我任何英語相關問題..." rows="1"></textarea>
+            <button id="send-btn" aria-label="送出訊息" disabled>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+          <div id="chat-hint">按 Enter 送出 · Shift+Enter 換行</div>
+        </div>
+      </section>
+
+      <!-- ===== LOG TAB ===== -->
+      <section id="tab-log" class="tab-panel">
+        <div class="log-header">
+          <h2>📚 學習記錄</h2>
+          <button id="clear-log-btn" class="ghost-btn">🗑️ 清除全部</button>
+        </div>
+
+        <div class="log-grid">
+          <!-- Topics Card -->
+          <div class="log-card">
+            <div class="log-card-header">
+              <div class="log-card-title">
+                <span class="log-card-icon topics-icon">📝</span>
+                <h3>學習主題</h3>
+              </div>
+              <span class="log-count" id="topics-count">0</span>
+            </div>
+            <div id="topics-list" class="topics-list">
+              <div class="empty-state" id="topics-empty">
+                <span class="empty-icon">🔍</span>
+                <p>還沒有學習記錄</p>
+                <p class="empty-sub">開始聊天後，學習主題會自動記錄在這裡</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mistakes Card -->
+          <div class="log-card">
+            <div class="log-card-header">
+              <div class="log-card-title">
+                <span class="log-card-icon mistakes-icon">⚠️</span>
+                <h3>錯誤記錄</h3>
+              </div>
+              <span class="log-count mistakes" id="mistakes-count">0</span>
+            </div>
+            <div id="mistakes-list" class="mistakes-list">
+              <div class="empty-state" id="mistakes-empty">
+                <span class="empty-icon">✅</span>
+                <p>沒有記錄到錯誤</p>
+                <p class="empty-sub">當 AI 在你的輸入中發現英文錯誤時，會記錄在這裡</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notes Vault Card (New) -->
+          <div class="log-card full-width-card">
+            <div class="log-card-header">
+              <div class="log-card-title">
+                <span class="log-card-icon vault-icon">📁</span>
+                <h3>筆記知識庫 (PDF)</h3>
+              </div>
+              <div class="header-actions">
+                <input type="file" id="note-upload" accept=".pdf" class="hidden">
+                <button class="primary-btn sm-btn" onclick="document.getElementById('note-upload').click()">+ 上傳筆記</button>
+              </div>
+            </div>
+            <div id="vault-list" class="vault-list">
+              <div class="empty-state" id="vault-empty">
+                <span class="empty-icon">📂</span>
+                <p>尚未匯入筆記</p>
+                <p class="empty-sub">上傳手寫 PDF 筆記，AI 會自動學習其中的知識點</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== QUIZ TAB ===== -->
+      <section id="tab-quiz" class="tab-panel">
+
+        <!-- Quiz Start Screen -->
+        <div id="quiz-start">
+          <div class="quiz-start-card">
+            <div class="quiz-start-hero">🧪</div>
+            <h2>個人化練習測驗</h2>
+            <p>AI 將根據你的學習記錄與錯誤，自動選擇最適合的題型幫你複習！</p>
+            <div class="quiz-options">
+              <label>選擇題目數量</label>
+              <div class="quiz-count-selector">
+                <button class="count-btn active" data-count="5">5 題</button>
+                <button class="count-btn" data-count="8">8 題</button>
+                <button class="count-btn" data-count="10">10 題</button>
+              </div>
+            </div>
+            <div class="quiz-types-info">
+              <span class="quiz-type-tag">選擇題</span>
+              <span class="quiz-type-tag">填空題</span>
+              <span class="quiz-type-tag">翻譯題</span>
+              <span class="quiz-type-tag">改錯題</span>
+            </div>
+            <button id="generate-quiz-btn" class="primary-btn large">
+              ✨ 開始生成測驗
+            </button>
+            <p class="quiz-notice" id="quiz-notice"></p>
+          </div>
+        </div>
+
+        <!-- Quiz Loading -->
+        <div id="quiz-loading" class="hidden">
+          <div class="loading-animation">
+            <div class="loading-spinner"></div>
+            <p>AI 正在為你生成個人化題目...</p>
+            <p class="loading-sub">這可能需要幾秒鐘</p>
+          </div>
+        </div>
+
+        <!-- Quiz Active -->
+        <div id="quiz-active" class="hidden">
+          <div id="quiz-progress-header">
+            <div id="quiz-progress-bar">
+              <div id="quiz-progress-fill"></div>
+            </div>
+            <div id="quiz-progress-text">第 1 題，共 5 題</div>
+          </div>
+
+          <div id="quiz-question-card">
+            <div id="quiz-type-badge"></div>
+            <div id="quiz-question-text"></div>
+            <div id="quiz-answer-area"></div>
+            <div id="quiz-feedback" class="hidden">
+              <div id="quiz-feedback-result"></div>
+              <div id="quiz-feedback-explanation"></div>
+            </div>
+          </div>
+
+          <div id="quiz-nav-btns">
+            <button id="quiz-submit-btn" class="primary-btn">確認答案</button>
+            <button id="quiz-next-btn" class="primary-btn hidden">下一題 →</button>
+          </div>
+        </div>
+
+        <!-- Quiz Results -->
+        <div id="quiz-results" class="hidden">
+          <div class="results-card">
+            <div class="results-score-circle" id="results-score-circle">
+              <span id="results-score-num">0</span>
+              <span class="results-score-denom" id="results-score-denom">/5</span>
+            </div>
+            <h2 id="results-title">測驗完成！</h2>
+            <p id="results-message"></p>
+            <div id="results-review"></div>
+            <div class="results-actions">
+              <button id="retry-quiz-btn" class="primary-btn">🔄 再試一次</button>
+              <button id="new-quiz-btn" class="ghost-btn">✨ 生成新測驗</button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
